@@ -1,20 +1,28 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { getMysteryById, Mystery, Clue, getCategoryLabel, getDifficultyLabel } from '@/data/mysteries';
 import { cn } from '@/lib/utils';
 import { Clock, FileText, User, Calendar, AlertTriangle, CheckCircle2, ArrowRight } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useSaveGameResult } from '@/hooks/useGameResults';
+import { useToast } from '@/hooks/use-toast';
 
 type GamePhase = 'intro' | 'playing' | 'answering' | 'revealed';
 
 const PlayMystery = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const saveResult = useSaveGameResult();
+  const { toast } = useToast();
   const [mystery, setMystery] = useState<Mystery | null>(null);
   const [phase, setPhase] = useState<GamePhase>('intro');
   const [timeLeft, setTimeLeft] = useState(300);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [revealedClues, setRevealedClues] = useState<string[]>([]);
+  const startTimeRef = useRef<number>(0);
+  const resultSavedRef = useRef(false);
 
   useEffect(() => {
     if (id) {
@@ -45,6 +53,8 @@ const PlayMystery = () => {
 
   const startGame = useCallback(() => {
     setPhase('playing');
+    startTimeRef.current = Date.now();
+    resultSavedRef.current = false;
     // Reveal clues progressively
     if (mystery) {
       mystery.clues.forEach((clue, index) => {
@@ -55,9 +65,37 @@ const PlayMystery = () => {
     }
   }, [mystery]);
 
-  const submitAnswer = useCallback(() => {
+  const submitAnswer = useCallback(async () => {
+    if (!mystery || selectedAnswer === null || resultSavedRef.current) return;
+    
+    const timeTaken = Math.round((Date.now() - startTimeRef.current) / 1000);
+    const isCorrect = selectedAnswer === mystery.correctAnswer;
+    
     setPhase('revealed');
-  }, []);
+
+    // Save result if user is logged in
+    if (user) {
+      resultSavedRef.current = true;
+      try {
+        await saveResult.mutateAsync({
+          mystery_id: mystery.id,
+          category: mystery.category,
+          difficulty: mystery.difficulty,
+          is_correct: isCorrect,
+          time_taken_seconds: timeTaken
+        });
+        
+        if (isCorrect) {
+          toast({
+            title: '🎉 Case Solved!',
+            description: 'Your progress has been saved.'
+          });
+        }
+      } catch (error) {
+        console.error('Failed to save result:', error);
+      }
+    }
+  }, [mystery, selectedAnswer, user, saveResult, toast]);
 
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -121,6 +159,12 @@ const PlayMystery = () => {
             You have <span className="font-bold text-primary">{Math.floor(mystery.timeLimit / 60)} minutes</span> to solve this mystery. 
             Read the clues carefully and identify the answer!
           </p>
+
+          {!user && (
+            <p className="text-sm text-muted-foreground mb-4">
+              <a href="/auth" className="text-primary hover:underline">Sign in</a> to save your progress and earn badges!
+            </p>
+          )}
 
           <Button 
             size="lg" 
@@ -332,6 +376,7 @@ const PlayMystery = () => {
               setTimeLeft(mystery.timeLimit);
               setSelectedAnswer(null);
               setRevealedClues([]);
+              resultSavedRef.current = false;
             }}
             className="flex-1 btn-playful"
             size="lg"
@@ -339,6 +384,15 @@ const PlayMystery = () => {
             Try Again
           </Button>
         </div>
+
+        {/* Sign up prompt */}
+        {!user && (
+          <div className="mt-8 text-center card-playful p-4 animate-fade-in" style={{ animationDelay: '0.7s' }}>
+            <p className="text-muted-foreground">
+              <a href="/auth" className="text-primary hover:underline font-medium">Sign up</a> to track your progress, earn badges, and compete on the leaderboard!
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

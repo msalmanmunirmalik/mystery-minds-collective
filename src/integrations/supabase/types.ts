@@ -14,7 +14,140 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      badges: {
+        Row: {
+          description: string
+          icon: string
+          id: string
+          name: string
+          requirement_type: string
+          requirement_value: number
+        }
+        Insert: {
+          description: string
+          icon: string
+          id?: string
+          name: string
+          requirement_type: string
+          requirement_value: number
+        }
+        Update: {
+          description?: string
+          icon?: string
+          id?: string
+          name?: string
+          requirement_type?: string
+          requirement_value?: number
+        }
+        Relationships: []
+      }
+      game_results: {
+        Row: {
+          category: string
+          difficulty: string
+          id: string
+          is_correct: boolean
+          mystery_id: string
+          played_at: string
+          time_taken_seconds: number
+          user_id: string
+        }
+        Insert: {
+          category: string
+          difficulty: string
+          id?: string
+          is_correct: boolean
+          mystery_id: string
+          played_at?: string
+          time_taken_seconds: number
+          user_id: string
+        }
+        Update: {
+          category?: string
+          difficulty?: string
+          id?: string
+          is_correct?: boolean
+          mystery_id?: string
+          played_at?: string
+          time_taken_seconds?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          best_streak: number
+          correct_answers: number
+          created_at: string
+          current_streak: number
+          detective_rank: string
+          display_name: string
+          id: string
+          mysteries_solved: number
+          total_time_seconds: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          best_streak?: number
+          correct_answers?: number
+          created_at?: string
+          current_streak?: number
+          detective_rank?: string
+          display_name: string
+          id?: string
+          mysteries_solved?: number
+          total_time_seconds?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          best_streak?: number
+          correct_answers?: number
+          created_at?: string
+          current_streak?: number
+          detective_rank?: string
+          display_name?: string
+          id?: string
+          mysteries_solved?: number
+          total_time_seconds?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_id: string
+          earned_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          earned_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          earned_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
